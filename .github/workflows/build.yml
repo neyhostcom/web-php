@@ -1,0 +1,39 @@
+# Builds the containers of PHP and WordPress websites. The weekly run brings security updates of PHP, Apache and Debian.
+name: Build
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.3", "8.4", "8.5"]
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/web-php:${{ matrix.php }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build --pull --build-arg PHP=${{ matrix.php }} -t "$IMAGE" .
+      - name: Check it the way a server runs it
+        run: |
+          run() { docker run --rm --user 988:988 --read-only --tmpfs /tmp --tmpfs /home/container:uid=988,gid=988 -e STARTUP="$1" "$IMAGE"; }
+          run 'php -r "echo PHP_VERSION;"' | grep -F "${{ matrix.php }}."
+          run 'php -m' > modules.txt
+          for m in apcu bcmath exif gd gettext imagick intl mysqli pcntl pdo_mysql soap zip; do grep -qix "$m" modules.txt || { echo "missing: $m"; exit 1; }; done
+          run 'wp --info'
+          run 'apache2 -v'
+      - name: Publish
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE"
