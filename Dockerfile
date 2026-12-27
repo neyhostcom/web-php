@@ -1,7 +1,3 @@
-# syntax=docker/dockerfile:1
-# Container of a PHP or WordPress website: Apache with mod_php (so .htaccess works as on ordinary hosting) and WP-CLI.
-# Wings runs it as a user without a name, with a read-only system, /home/container as the only disk and /tmp in memory.
-# The program that runs in it (website/run.php) comes from the API, so a change there needs no new image.
 ARG PHP=8.4
 FROM php:${PHP}-apache-trixie
 

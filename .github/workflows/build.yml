@@ -1,4 +1,3 @@
-# Builds the containers of PHP and WordPress websites. The weekly run brings security updates of PHP, Apache and Debian.
 name: Build
 on:
   push:
